@@ -1,0 +1,32 @@
+Here is how the codes work together:
+
+FOR IMAGING SIGNAL BEAM
+
+Take a picture of signal beam: 
+    0. On Linux computer, run camera GUI. See signal beam. Save binary pixel files (.tpx3) in a 'raw' folder
+
+    1. Run 'TPX3_analysis.sh' to call LUNA software with correct parameters to convert .tpx3 --> .h5 (HDF5) file type.
+
+    1.a Run 'TPX3_cluster_centroid_image.py'
+        - input: None, it reads a folder.
+        - requires: A folder with a specific name and file structure exists.
+        - output: a figure with 2 panels. First contains raw image where pixel brightness = fire counts. Second contains clustered (centroid) image.
+
+
+Take a picture of background:
+    Repeat steps 0-1.a with the signal beam blocked.
+
+
+Combine pictures:
+    1.b. Run 'fit_2d_gaussian_with_background'.
+        - input: file names for background image and signal image
+        - effect: subtracts background from image, then fits result to a (rotated) 2D Gaussian
+        - output: an optionally interactive plot showing the subtracted background image and Gaussian fit
+
+
+Continue analysis:
+    2. Run 'TPX3_batch_analyze_with_bin_profiles_v4' to create (compressed) np arrays with bin and time info in .npz files
+
+    3. Run 'TPX3_file_transfer.bat' to send data across to science (middle) computer via ethernet cable
+
+    4. On science computer, run some code to correlate clicks with probe phase data.
