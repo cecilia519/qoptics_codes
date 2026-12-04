@@ -10,8 +10,8 @@ import numpy as np
 
 ######### EDIT HERE ONLY ############
 ## The first path is assigned to 'file1' and the second path is assigned to 'file2'
-NPZ_PATH1 = 'my_data1.npz'
-NPZ_PATH2 = 'my_data2.npz'
+NPZ_PATH1 = 'my_data1_v1.npz'
+NPZ_PATH2 = 'my_data2_v1.npz'
 #####################################
 
 
@@ -45,46 +45,74 @@ def main():
     keys = sorted(keys1 & keys2)  # actually there is probably only 1
     # print(keys)
     for key in keys:
-        entry1 = file1[key]
-        entry2 = file2[key]
+        og_entry1 = file1[key]
+        og_entry2 = file2[key]
 
-        if entry1.shape != entry2.shape:
-            print(f"Shape mismatch for key '{key}'")
-        elif np.array_equal(entry1, entry2, equal_nan=True):
-            lol = 'great'
-            pass
-        else:
-            num_differences = quantify_difference(entry1, entry2)
-            print("Number of differences:", num_differences)
-            
-        display_counter+=1
-    return num_differences
+        n = np.shape(og_entry1)
+        num_spatial_bins = n[0]
+
+        for i in range(num_spatial_bins):
+            entry1 = og_entry1[i]
+            entry2 = og_entry2[i]
+            print(entry1, np.shape(entry1))
+            print(entry2, np.shape(entry2))
+
+            if entry1.shape != entry2.shape:
+                print(f"Shape mismatch for key '{key}'")
+            elif np.array_equal(entry1, entry2, equal_nan=True):
+                lol = 'great'
+                pass
+            else:
+                atom_cycle = 0
+                dictionary =  {}
+                num_differences = quantify_difference(entry1, entry2, atom_cycle, dictionary)
+                print(f"spatial bin {i}")
+                print("Number of differences:", int(num_differences[0]))
+                print("Atom cycles with differences: ", num_differences[1])
+                print("Location of differences: ", num_differences[2])
+
+    return 
 
 
 '''
-INPUT: two np (nested) arrays
+INPUT: two np (nested) arrays and dictionary of form {atom cycle: [bins]} to keep track of which bins were different per atom cycle
 EFFECT: Recursively goes through the nested arrays to count the number of differences in the data
 OUTPUT: the number of differences in the data
 
 ex./ e1 = [[0,0,0], [1,1,1]] and e2 = [[0,1,0], [1,0,1]]. Expected output is 2.
 '''
-def quantify_difference(entry1, entry2):
+def quantify_difference(entry1, entry2, atom_cycle, dictionary):
     if not isinstance(entry1[0], np.ndarray):
         areEqual = np.array_equal(entry1, entry2)
         count_differences = np.logical_xor(entry1, entry2)
-        return sum(count_differences)
+
+        if not areEqual:
+            diff_bins = dictionary[atom_cycle]
+            # print(diff_bins)
+            if diff_bins == []:
+                diff_bins = [0]
+            else:
+                diff_bins =  diff_bins + [diff_bins[-1]+1]
+            dictionary[atom_cycle] = count_differences
+
+        return sum(count_differences), atom_cycle, dictionary
 
     else:
         s = np.shape(entry1)
         assert s[0] == np.shape(entry2)[0]
-
         num_diff_time_bins = 0
         for i in range(s[0]):
             e1 = entry1[i]
             e2 = entry2[i]
+            if isinstance(e1, np.ndarray):
+                atom_cycle += 1
+                dictionary[atom_cycle] = []
 
-            num_diff_time_bins += quantify_difference(e1, e2)
-        return num_diff_time_bins
+            result = quantify_difference(e1, e2, atom_cycle, dictionary)
+            num_diff_time_bins += result[0]
+            atom_cycle = result[1]
+            dictionary = result[2]
+        return num_diff_time_bins, atom_cycle, dictionary
 
 if __name__ == '__main__':
-    num_differences = main() 
+    main() 
