@@ -22,7 +22,8 @@ ASSUMES: assumes there is only one 'key' (it should be something like 'time_binn
 EFFECT: goes through each key in the npz files and compares their values. 
 If the files are identical, they will have the same keys (no more and no less), and each key will have the same value.
 
-OUTPUT: The number of differences in the npz files.
+OUTPUT: if course_grained == True, returns T for identical and F for different
+        else, returns list with more info about where the differences are
 '''
 def main(path1 = NPZ_PATH1, path2 = NPZ_PATH2, course_grained=True):
     try:
@@ -32,33 +33,38 @@ def main(path1 = NPZ_PATH1, path2 = NPZ_PATH2, course_grained=True):
         print('Oops, could not load file. Check file path!')
         print(e)
     else:
-        print(f"Comparing files at '{path1}' and '{path2}'")
+        # print(f"Comparing files at '{path1}' and '{path2}'")
         keys = extract_keys(file1, path1, file2, path2)
+
+        are_identical = []
         for key in keys:
             og_entry1 = file1[key]
             og_entry2 = file2[key]
             if course_grained:
                 num_differences = np.array_equal(og_entry1, og_entry2)  
-                print('Are identical =', num_differences)
+                # print('Are identical =', num_differences)
+                are_identical.append(num_differences)
             else:
                 n = np.shape(og_entry1)
                 num_spatial_bins = n[0]
+                differences_over_spatial_bins = []
                 for i in range(num_spatial_bins):
                     entry1 = og_entry1[i]
                     entry2 = og_entry2[i]
                     if entry1.shape != entry2.shape:
                         print(f"Shape mismatch for key '{key}'")
                     elif np.array_equal(entry1, entry2, equal_nan=True):
-                        lol = 'great'
-                        print('No differences')
-                        pass
+                        lol = 'no differences!'
+                        differences_over_spatial_bins.append(True)
                     else:
                         differences = compare_spatial_bins(i, entry1, entry2)
-                        print(f"spatial bin {i}")
-                        print("Number of differences:", int(differences[0]))
-                        print("Atom cycles with differences: ", differences[1])
-                        print("Location of differences: ", differences[2])
-        return 
+                        differences_over_spatial_bins.append(differences)
+                        # print(f"spatial bin {i}")
+                        # print("Number of differences:", int(differences[0]))
+                        # print("Atom cycles with differences: ", differences[1])
+                        # print("Location of differences: ", differences[2])
+                are_identical.append(differences_over_spatial_bins)
+    return are_identical
 
 
 '''
