@@ -27,16 +27,22 @@ OUTPUT: if course_grained == True, returns T for identical and F for different
 '''
 def main(path1 = NPZ_PATH1, path2 = NPZ_PATH2, course_grained=True):
     try:
+
+        if not path1.suffix == '.npz' or not path2.suffix == '.npz':
+            print('Not a .npz file. Ignoring.')
+            return
         file1 = np.load(path1)
         file2 = np.load(path2)
+        are_identical = []
     except Exception as e:
         print('Oops, could not load file. Check file path!')
         print(e)
+        return
     else:
         # print(f"Comparing files at '{path1}' and '{path2}'")
         keys = extract_keys(file1, path1, file2, path2)
 
-        are_identical = []
+        
         for key in keys:
             og_entry1 = file1[key]
             og_entry2 = file2[key]
