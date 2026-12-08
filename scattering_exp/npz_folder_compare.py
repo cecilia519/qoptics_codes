@@ -8,7 +8,7 @@ Given two folders (with internal structure describes in docs for 'find_files' fu
 import numpy as np
 import npz_file_compare
 from pathlib import Path
-
+import os
 
 ################### EDIT HERE ################
 ## Enter both folder paths of the files you want to compare. They should have the same number of files in some subdirectory.
@@ -17,8 +17,8 @@ from pathlib import Path
 # FOLDER_PATH1 = 'G:/20261130_phiS_attempt/run_5_two_halves_npz_files'
 # FOLDER_PATH2 = 'G:/20261130_phiS_attempt/run_37_npz_files'
 # FOLDER_PATH2 = 'G:/20261130_phiS_attempt/run_5_npz_files'
-FOLDER_PATH1 = 'qoptics_codes/scattering_exp/mock_dir'
-FOLDER_PATH2 = 'qoptics_codes/scattering_exp/mock_dir'
+FOLDER_PATH1 = 'mock_dir_nums'
+FOLDER_PATH2 = 'mock_dir_nums_reordered'
 COURSE_GRAINED = True
 
 ###########################################################
@@ -30,9 +30,10 @@ ASSUMES: Directory contains 1 subfolder which contains all the files. Each file 
 OUTPUT: The next file in the numerically sorted list of files. Every time the function is called, it iterates by one.
 '''
 def find_files(folder_path):
+    print('Cwd: ', os.getcwd())
     p = Path(folder_path)
     subdir = [x for x in p.iterdir() if x.is_dir()][0]
-    files = [file for file in subdir.iterdir() if file.is_file()]
+    files = [file for file in subdir.iterdir() if file.is_file() and file.suffix == '.npz']
     files.sort(key=lambda f: int(f.name[:4]))
     yield from files
 
@@ -42,7 +43,7 @@ INPUTS: None
 EFFECTS: Finds files in each folder path. Then iterates over files and compares them pairwise.
 OUTPUTS: Prints True if all contents of the folders are identical
 '''
-def main():
+def compare_folders():
     files1 =iter(find_files(FOLDER_PATH1))
     files2 = iter(find_files(FOLDER_PATH2))
     file1 = next(files1, None)
@@ -63,11 +64,19 @@ def main():
         if count1 == count2:
             are_identical = npz_file_compare.main(file1, file2, course_grained=COURSE_GRAINED)
             are_files_identical.append(are_identical)
-        file1 = next(file1, None)
-        file2 = next(file2, None)
+        file1 = next(files1, None)
+        file2 = next(files2, None)
     all_identical = np.all(are_files_identical)
     print('Are folder contents identical?', all_identical)
     return
 
+
+'''
+INPUT: Nested arrays of True/False corresponding to pairwise comparision of files in Folder1 and Folder2. Goes to the depth of comparing individual time bins
+EFFECTS: Plots data.
+'''
+def plot_results(results):
+    return -1
+
 if __name__ == '__main__':
-    main() 
+    compare_folders() 
