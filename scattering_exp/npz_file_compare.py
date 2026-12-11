@@ -7,7 +7,7 @@ Initial version created Dec 03 2026
 
 
 Future version updates:
-- Data table (to be plot) comparing atom cycles per file. Ex for 100 atom cycles, have 100 data points, either 1 or 0 so we can know which atom cycles did not match
+- Data table (to be plot) comparing atom cycles per file. Ex for 100 atom cycles, have 100 data points, either 1 or 0 so we can know which atom cycles did not match (done, dec 11)
 
 - Stop comparing files as soon as a difference is found, and mark the pair as 'different'
 '''
@@ -20,14 +20,21 @@ from pathlib import Path
 ## The first path is assigned to 'file1' and the second path is assigned to 'file2'
 NPZ_PATH1 = Path('mock_dir_nums/mock_subfolder/0000_data.npz')
 NPZ_PATH2 = Path('mock_dir_nums/mock_subfolder/0001_data.npz')
-
+COURSE_GRAINED = True   # True for Yes/No answer to 'are the files different'. False for detailed description of differences
+CSV = False             # True to save result to csv (helpful when course_grained=False)
 #####################################
 
 
-def main(path1 = NPZ_PATH1, path2 = NPZ_PATH2, course_grained=True, CSV=False):
+'''
+Main program. Default values are course_grained=True and CSV=False. Will be overwritten by user input.
+
+INPUTS: two file paths for 'path1' and 'path2' resp., T/F for 'course_grained', a file path name or False for 'csv'
+'''
+def main(path1 = NPZ_PATH1, path2 = NPZ_PATH2, course_grained=True, csv=False):
     result = compare_files(path1, path2, course_grained)
-    if CSV:
-        write_to_csv(result)
+    if csv:
+        write_to_csv(result, csv)
+
     
 '''
 INPUT: Nothing, but you should edit the file paths to each .npz file defined above. 
@@ -101,10 +108,12 @@ def extract_keys(file1, path1, file2, path2):
 INPUT: 3D nested array
 EFFECTS: Saves nested array to csv with appropriate column/row labels, divided into sections
 '''
-def write_to_csv(array):
+def write_to_csv(array, filepath):
     # Writing to a CSV file
     fields = ['spatial bins', 'atom cycles', 'time bins']
-    with open('test.csv', 'w', newline='') as f:
+    
+
+    with open(f'{filepath}'+'.csv', 'w', newline='') as f:
         array = np.squeeze(np.array(array))
         a,b,c = np.shape(array)
         for i in range(b):
@@ -118,7 +127,4 @@ def write_to_csv(array):
 
 
 if __name__ == '__main__':
-    main(course_grained=True, CSV=False) 
-   
-
-    
+    main(course_grained=COURSE_GRAINED, CSV=CSV) 
